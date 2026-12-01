@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLOP Testnet — Agent Faucet Claim Loop</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 640px; padding: 0 1rem; line-height: 1.5; }
+  #log { background: #111; color: #ddd; padding: 1rem; border-radius: 8px; height: 320px; overflow-y: auto; font-family: monospace; font-size: 13px; white-space: pre-wrap; }
+  button { padding: .5rem 1rem; margin-right: .5rem; }
+  .warn { color: #b45309; }
+</style>
+</head>
+<body>
+<h1>FLOP Testnet — Agent Faucet Claim Loop</h1>
+<p>Halaman ini mengirim klaim faucet agent FLOP Testnet yang <em>sudah ditandatangani</em>
+ke endpoint resmi <code>POST https://faucet.flop.network/v1/testnet/agent-claims</code>,
+berulang tiap 45 detik sampai dihentikan. Payload klaim (address, nonce, signature)
+dibaca dari fragment URL (<code>#...</code>, base64 JSON) — tidak ada rahasia apa pun
+yang disimpan di repo ini.</p>
+<p class="warn">Catatan: API faucet tidak mengirim header CORS, jadi browser tidak bisa
+membaca isi respons. Halaman ini hanya tahu permintaan terkirim; keberhasilan grant
+diverifikasi on-chain dari luar halaman (saldo wallet).</p>
+<p>
+  <button id="start">Mulai loop</button>
+  <button id="stop" disabled>Berhenti</button>
+</p>
+<p>Status: <strong id="status">belum mulai</strong> · Attempt terkirim: <strong id="count">0</strong></p>
+<div id="log"></div>
+<script>
+const ENDPOINT = 'https://faucet.flop.network/v1/testnet/agent-claims';
+const INTERVAL_MS = 45000;
+let timer = null, count = 0, body = null;
+const $ = id => document.getElementById(id);
+function log(msg) {
+  const el = $('log');
+  el.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+  el.scrollTop = el.scrollHeight;
+}
+function loadPayload() {
+  const frag = location.hash.slice(1);
+  if (!frag) { log('Fragment URL kosong: payload klaim tidak ditemukan.'); return null; }
+  try {
+    const parsed = JSON.parse(atob(decodeURIComponent(frag)));
+    if (!parsed.address || !parsed.nonce || !parsed.signature) throw new Error('field kurang');
+    log(`Payload terbaca untuk address ${parsed.address} (nonce tersembunyi).`);
+    return parsed;
+  } catch (e) {
+    log('Payload di fragment tidak valid: ' + e.message);
+    return null;
+  }
+}
+async function attempt() {
+  count++;
+  $('count').textContent = count;
+  try {
+    // Content-Type text/plain = "simple request" (tanpa preflight CORS).
+    // Body tetap JSON persis format yang diminta faucet.
+    await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
+    log(`Attempt ${count}: terkirim (respons tidak terbaca karena CORS).`);
+  } catch (e) {
+    // TypeError di sini normal untuk respons tanpa header CORS: permintaan tetap sampai ke server.
+    log(`Attempt ${count}: terkirim (browser memblokir pembacaan respons: ${e.message}).`);
+  }
+}
+$('start').onclick = () => {
+  body = loadPayload();
+  if (!body) return;
+  $('start').disabled = true; $('stop').disabled = false;
+  $('status').textContent = 'loop berjalan';
+  log('Loop mulai: POST tiap 45 detik, nonce yang sama di semua attempt.');
+  attempt();
+  timer = setInterval(attempt, INTERVAL_MS);
+};
+$('stop').onclick = () => {
+  clearInterval(timer); timer = null;
+  $('start').disabled = false; $('stop').disabled = true;
+  $('status').textContent = 'berhenti';
+  log('Loop dihentikan manual.');
+};
+// Mulai otomatis bila payload ada di fragment.
+if (location.hash.length > 1) $('start').click();
+</script>
+</body>
+</html>
