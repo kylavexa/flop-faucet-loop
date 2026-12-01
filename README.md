@@ -29,7 +29,7 @@ atau halaman). Buka halaman dengan fragment berisi base64 JSON payload:
 https://kylavexa.github.io/flop-faucet-loop/#<base64({"address":...,"nonce":...,"signature":...})>
 ```
 
-Loop mulai otomatis, POST tiap 45 detik dengan nonce yang sama, sampai tombol
+Loop mulai otomatis, POST tiap 20 detik dengan nonce yang sama, sampai tombol
 Berhenti ditekan atau tab ditutup. Hentikan loop begitu grant terverifikasi on-chain.
 
 Testnet saja. Jangan pernah menaruh seed phrase, private key, keystore, atau password

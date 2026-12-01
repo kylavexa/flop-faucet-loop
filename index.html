@@ -15,7 +15,7 @@
 <h1>FLOP Testnet — Agent Faucet Claim Loop</h1>
 <p>Halaman ini mengirim klaim faucet agent FLOP Testnet yang <em>sudah ditandatangani</em>
 ke endpoint resmi <code>POST https://faucet.flop.network/v1/testnet/agent-claims</code>,
-berulang tiap 45 detik sampai dihentikan. Payload klaim (address, nonce, signature)
+berulang tiap 20 detik sampai dihentikan. Payload klaim (address, nonce, signature)
 dibaca dari fragment URL (<code>#...</code>, base64 JSON) — tidak ada rahasia apa pun
 yang disimpan di repo ini.</p>
 <p class="warn">Catatan: API faucet tidak mengirim header CORS, jadi browser tidak bisa
@@ -29,7 +29,7 @@ diverifikasi on-chain dari luar halaman (saldo wallet).</p>
 <div id="log"></div>
 <script>
 const ENDPOINT = 'https://faucet.flop.network/v1/testnet/agent-claims';
-const INTERVAL_MS = 45000;
+const INTERVAL_MS = 20000;
 let timer = null, count = 0, body = null;
 const $ = id => document.getElementById(id);
 function log(msg) {
@@ -68,7 +68,7 @@ $('start').onclick = () => {
   if (!body) return;
   $('start').disabled = true; $('stop').disabled = false;
   $('status').textContent = 'loop berjalan';
-  log('Loop mulai: POST tiap 45 detik, nonce yang sama di semua attempt.');
+  log('Loop mulai: POST tiap 20 detik, nonce yang sama di semua attempt.');
   attempt();
   timer = setInterval(attempt, INTERVAL_MS);
 };
