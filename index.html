@@ -29,7 +29,7 @@ diverifikasi on-chain dari luar halaman (saldo wallet).</p>
 <div id="log"></div>
 <script>
 const ENDPOINT = 'https://faucet.flop.network/v1/testnet/agent-claims';
-const INTERVAL_MS = 3000;
+const INTERVAL_MS = Math.max(1000, parseInt(new URLSearchParams(location.search).get('i') || '3000', 10) || 3000);
 let timer = null, count = 0, body = null;
 const $ = id => document.getElementById(id);
 function log(msg) {
